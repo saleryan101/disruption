@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What Kind of Student?</title>
+<meta name="claude:search" content="A live classroom quiz that looks like a playful personality test about student habits. Students scan a QR code and answer twelve quick questions on their phones, and a projector view reveals the class's combined results in stages. Similar to a Kahoot-style live poll.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a glossy magazine quiz that turns, mid-presentation, into a clinical intake form.
+   IDEA: the same answers printed twice - once as a fun quiz, once as a chart in a doctor's file.
+   PICTURE: the live bars themselves; on phones, one big question card at a time.
+   COLOUR and TYPE: quiz = hot pink, sun yellow, deep plum, Fredoka. Clinic = white, ink, one red stamp, IBM Plex Sans.
+   LAYOUT: phone = one centered column; projector = full-screen stage with a slim control bar. */
+:root{color-scheme:light dark;
+--pink:#ff3d7f;--sun:#ffd23f;--plum:#24113f;
+--qbg:light-dark(#ffffff,#1a0d2e);--qink:light-dark(#24113f,#fbefff);--qcard:light-dark(#fff0f6,#2b1748);
+--cbg:light-dark(#ffffff,#0f1317);--cink:light-dark(#101418,#e9eef2);--cline:light-dark(#d5dbe0,#2c343c);--cmute:light-dark(#5b6670,#97a3ad);--red:light-dark(#c8231b,#ff6a5e);--bar:light-dark(#101418,#e9eef2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--qbg);color:var(--qink);font:17px/1.5 Fredoka,system-ui,sans-serif;overflow-x:clip;min-height:100vh;transition:background .6s,color .6s}
+body.clinic{background:var(--cbg);color:var(--cink);font-family:"IBM Plex Sans",system-ui,sans-serif}
+button,input{font:inherit}
+.btn{display:block;width:100%;min-height:56px;border:0;border-radius:18px;padding:14px 18px;font-weight:600;font-size:18px;cursor:pointer;background:var(--pink);color:#fff;margin-top:12px;text-align:left}
+.btn.alt{background:var(--sun);color:var(--plum)}
+.btn.ghost{background:transparent;color:inherit;border:2px solid currentColor;text-align:center}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.btn[disabled]{opacity:.45}
+/* phone */
+.ph{max-width:480px;margin:0 auto;padding:22px 16px 40px}
+.top{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:14px;opacity:.8}
+.prog{height:10px;border-radius:9px;background:var(--qcard);margin:10px 0 22px;overflow:hidden}.prog i{display:block;height:100%;background:var(--pink);transition:width .3s}
+.card{background:var(--qcard);border-radius:28px;padding:26px 20px}
+h1{font-size:clamp(32px,8vw,46px);line-height:1.05;margin:0 0 12px;text-wrap:balance}
+h2{font-size:28px;line-height:1.1;margin:0 0 6px;text-wrap:balance}
+.blob{height:150px;border-radius:28px;background:var(--pink);position:relative;overflow:hidden;margin-bottom:22px}
+.blob b{position:absolute;border-radius:50%;background:var(--sun)}
+.small{font-size:14px;opacity:.75}
+.code{display:flex;gap:10px;margin-top:14px}.code input{flex:1;min-height:52px;border-radius:14px;border:2px solid currentColor;background:transparent;color:inherit;padding:0 14px;font-size:18px;text-transform:uppercase;letter-spacing:.06em}
+.code .btn{width:auto;margin:0;text-align:center}
+.chk{display:flex;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent);font-size:16px}
+.chk input{width:24px;height:24px;accent-color:var(--pink);flex:none}
+.err{color:var(--pink);font-weight:600;min-height:1.4em;margin-top:8px}
+/* projector */
+.st{min-height:100vh;display:flex;flex-direction:column;padding:clamp(20px,3.5vw,56px) max(5vw,16px) 96px}
+.st h1{font-size:clamp(34px,4.6vw,64px)}
+.kicker{font-size:18px;opacity:.75;margin-bottom:8px}
+.join{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:5vw;align-items:center;flex:1}
+.qr{background:#fff;padding:18px;border-radius:24px;justify-self:center}.qr img,.qr canvas{display:block;width:min(34vw,360px)!important;height:auto!important}
+.big{font-size:clamp(64px,10vw,150px);font-weight:700;line-height:1}
+.url{font-size:16px;word-break:break-all;opacity:.8;margin-top:10px}
+.typical{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4vw;align-items:center;flex:1}
+.ttags{display:flex;flex-wrap:wrap;gap:10px}.ttags span{background:var(--sun);color:var(--plum);border-radius:99px;padding:8px 16px;font-weight:600;font-size:clamp(15px,1.4vw,20px)}
+.rows{display:grid;gap:8px;margin-top:18px}
+.row{display:grid;grid-template-columns:minmax(0,19em) minmax(0,1fr) 4em;gap:14px;align-items:center;font-size:clamp(14px,1.3vw,19px)}
+.row .lab{position:relative;height:1.5em;overflow:hidden}
+.row .lab span{position:absolute;inset:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:transform .7s,opacity .7s;transition-delay:var(--d,0ms)}
+.row .lab .b{transform:translateY(110%);opacity:0;color:var(--red);font-weight:500}
+.flip .row .lab .a{transform:translateY(-110%);opacity:0}.flip .row .lab .b{transform:none;opacity:1}
+.track{height:20px;background:color-mix(in srgb,currentColor 10%,transparent);border-radius:3px;overflow:hidden;display:flex}
+.track i{display:block;height:100%;background:var(--bar);transition:width .6s}.track i.r{background:var(--red)}
+.row .n{text-align:right;font-variant-numeric:tabular-nums}
+.stamp{display:inline-block;border:3px solid var(--red);color:var(--red);padding:6px 14px;transform:rotate(-2deg);font-weight:700;letter-spacing:.02em;margin:6px 0 10px}
+.prompt{margin-top:auto;padding-top:22px;font-size:clamp(18px,1.8vw,26px)}.prompt b{color:var(--red);letter-spacing:.06em}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5vw;margin-top:20px;align-items:start}
+.lede{font-size:clamp(18px,1.7vw,24px);max-width:36em}
+.legend{display:flex;gap:18px;font-size:15px;margin-top:10px}.legend i{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:6px;background:var(--bar)}.legend i.r{background:var(--red)}
+.bar{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px max(3vw,12px);background:color-mix(in srgb,var(--cbg) 88%,transparent);border-top:1px solid var(--cline);font:14px "IBM Plex Sans",system-ui,sans-serif;color:var(--cink);backdrop-filter:blur(6px)}
+.bar button{min-height:40px;border-radius:10px;border:1px solid var(--cline);background:transparent;color:inherit;padding:0 14px;cursor:pointer}
+.bar .go{background:var(--cink);color:var(--cbg);border-color:var(--cink);font-weight:700}
+.bar .sp{flex:1}.dot{width:9px;height:9px;border-radius:50%;background:var(--cline);display:inline-block}.dot.on{background:var(--red)}
+.warn{color:var(--red);font-weight:600}
+@media(max-width:760px){.join,.typical,.cols{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr) 3em}.row .track{grid-column:1/-1;grid-row:2}.qr img,.qr canvas{width:min(70vw,300px)!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"><p style="padding:24px">Loading…</p></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+const RELAY="https://ntfy.sh/";
+const CODES={identity:"PLINTH",screen:"MARBLE"};
+const T=[
+ {q:"Do you wear glasses or contacts?",y:"Yes",n:"No",c:"Wears glasses or contacts",m:"Visual impairment"},
+ {q:"When you watch shows, subtitles are usually…",y:"On",n:"Off",c:"Watches with subtitles",m:"Auditory processing difficulty"},
+ {q:"Your usual morning drink:",y:"Coffee or an energy drink",n:"Something else, or nothing",c:"Starts the day with caffeine",m:"Caffeine dependence"},
+ {q:"Where do you study best?",y:"Somewhere with music or background noise",n:"Somewhere quiet",c:"Studies with background noise",m:"Attention deficit traits"},
+ {q:"After a big party, you usually feel…",y:"Ready for a quiet day",n:"Ready for another one",c:"Needs a quiet day after parties",m:"Sensory processing sensitivity"},
+ {q:"The night before an exam, you usually…",y:"Have trouble sleeping",n:"Sleep normally",c:"Sleeps badly before exams",m:"Generalized anxiety symptoms"},
+ {q:"Do you take any medication regularly?",y:"Yes",n:"No",c:"Takes regular medication",m:"Chronic medication dependence"},
+ {q:"Do you have any allergies?",y:"Yes",n:"No",c:"Has an allergy",m:"Immune hypersensitivity"},
+ {q:"Do you get back, neck or wrist aches from sitting at a desk?",y:"Fairly often",n:"Rarely",c:"Gets desk aches",m:"Chronic musculoskeletal pain"},
+ {q:"Which hand do you write with?",y:"Left",n:"Right",c:"Left-handed",m:"Sinistrality"},
+ {q:"On a typical school night you sleep…",y:"Less than 6 hours",n:"6 hours or more",c:"Sleeps under 6 hours",m:"Insomnia symptoms"},
+ {q:"How do you keep track of deadlines?",y:"Phone reminders or alarms",n:"I just remember them",c:"Uses phone reminders",m:"Executive function deficit"}];
+const E=["That I wear glasses or contacts", "That I need captions or subtitles", "That I rely on caffeine", "That I have trouble focusing", "That noise and crowds wear me out", "That I have anxiety", "That I take regular medication", "That I have an allergy", "That I have chronic pain", "That I'm left-handed", "That I have trouble sleeping", "That I need reminders to stay on track"];
+const F=[{q:"Pick a study snack:",y:"Something sweet",n:"Something salty"},{q:"Favorite season?",y:"Summer",n:"Winter"},{q:"In group projects you're usually the…",y:"Organizer",n:"Ideas person"},{q:"Cats or dogs?",y:"Cats",n:"Dogs"}];
+const ORDER=[["f",0],["t",0],["t",2],["t",3],["f",1],["t",1],["t",4],["t",10],["f",2],["t",5],["t",7],["t",11],["f",3],["t",9],["t",8],["t",6]];
+const ID=["Yes, I already do","No","Not sure","I'd rather not say"];
+const app=document.getElementById("app");
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const rid=n=>{const a="abcdefghjkmnpqrstuvwxyz23456789";let s="";const b=new Uint32Array(n);crypto.getRandomValues(b);for(const x of b)s+=a[x%a.length];return s};
+const pct=(a,b)=>b?Math.round(100*a/b):0;
+const base=location.href.split("#")[0];
+async function send(topic,obj){for(const d of [0,1500,4000,9000]){await wait(d);try{const r=await fetch(RELAY+topic,{method:"POST",body:JSON.stringify(obj)});if(r.ok)return true}catch(e){}}return false}
+
+/* ---------- PHONE ---------- */
+function phone(code){
+ const topic="normate-"+code,key="nc-"+code;
+ let s=store.get(key)||{me:rid(10),i:-1,a:Array(12).fill(0),step:"intro"};
+ const save=()=>store.set(key,s);
+ const blob='<div class="blob" aria-hidden="true"><b style="width:120px;height:120px;left:-20px;top:-30px"></b><b style="width:70px;height:70px;right:30px;top:40px"></b><b style="width:180px;height:180px;right:-60px;bottom:-110px;opacity:.6"></b></div>';
+ const type=a=>a[10]||a[2]?["The Night Owl Strategist","You do your best thinking after midnight, fueled by something caffeinated."]:a[4]?["The Deep Focus Introvert","You recharge alone and notice what everyone else misses."]:a[3]||a[11]?["The Creative Multitasker","Ten tabs open, a playlist running, and somehow it all works."]:["The Steady Planner","Calm, organized, and probably the one with the group-project spreadsheet."];
+ const codeBox=(msg)=>`<p class="small" style="margin-top:26px">${msg}</p><form class="code" id="cf"><input id="ci" autocomplete="off" aria-label="Code from the screen" placeholder="Code"><button class="btn alt">Go</button></form><div class="err" id="ce"></div>`;
+ const bindCode=()=>{const f=document.getElementById("cf");if(!f)return;f.onsubmit=e=>{e.preventDefault();const v=document.getElementById("ci").value.trim().toUpperCase();if(v===CODES.identity){s.step="identity"}else if(v===CODES.screen){s.step="screen"}else{document.getElementById("ce").textContent="That code doesn't match. Check the screen.";return}save();draw()}};
+ async function submit(obj,next){s.step="sending";draw();const ok=await send(topic,obj);if(ok){s.step=next}else{s.step="failed";s.retry={obj,next}}save();draw()}
+ function draw(){
+  let h="";
+  if(s.step==="intro"){h=blob+`<h1>What kind of student are you?</h1><p>16 quick questions about your habits. Totally anonymous: no names, no accounts.</p><button class="btn" id="go">Start the quiz</button>`}
+  else if(s.step==="q"){const o=ORDER[s.i],t=o[0]==="t"?T[o[1]]:F[o[1]];h=`<div class="top"><span>Question ${s.i+1} of ${ORDER.length}</span></div><div class="prog"><i style="width:${(s.i)/ORDER.length*100}%"></i></div><div class="card"><h2>${t.q}</h2><button class="btn" data-v="1">${t.y}</button><button class="btn alt" data-v="0">${t.n}</button></div>${s.i?'<button class="btn ghost" id="back" style="margin-top:18px">Back</button>':""}`}
+  else if(s.step==="sending"){h=blob+`<h2>Sending…</h2>`}
+  else if(s.step==="failed"){h=`<h2>That didn't send</h2><p>The connection dropped. Your answers are saved on this phone.</p><button class="btn" id="retry">Try again</button>`}
+  else if(s.step==="result"){const [n,d]=type(s.a);h=blob+`<p class="small">You are…</p><h1>${n}</h1><p>${d}</p><p><b>Now look up at the screen.</b></p>`+codeBox("When the screen shows a code, type it here.")}
+  else if(s.step==="identity"){h=`<div class="card"><h2>Would you describe yourself as disabled?</h2>${ID.map((x,i)=>`<button class="btn ${i%2?"alt":""}" data-id="${i}">${x}</button>`).join("")}</div><p class="small" style="margin-top:14px">Anonymous. Only class totals are shown.</p>`}
+  else if(s.step==="idDone"){h=blob+`<h2>Got it. Look up.</h2>`+codeBox("Wait for the next code on the screen.")}
+  else if(s.step==="screen"){h=`<h2>In a job interview, which of these would you be comfortable mentioning?</h2><p class="small">Pick any, or none. Answer as if each one were true for you.</p><form id="sf">${E.map((t,i)=>`<label class="chk"><input type="checkbox" value="${i}">${t}</label>`).join("")}<button class="btn">Submit</button></form>`}
+  else if(s.step==="done"){h=blob+`<h1>Thanks.</h1><p>Look up at the screen for the last result.</p>`}
+  app.innerHTML=`<main class="ph">${h}</main>`;
+  const q=x=>document.getElementById(x);
+  if(q("go"))q("go").onclick=()=>{s.step="q";s.i=0;save();draw()};
+  if(q("back"))q("back").onclick=()=>{s.i--;save();draw()};
+  if(q("retry"))q("retry").onclick=()=>submit(s.retry.obj,s.retry.next);
+  app.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{const o=ORDER[s.i];if(o[0]==="t")s.a[o[1]]=+b.dataset.v;if(s.i<ORDER.length-1){s.i++;save();draw()}else submit({t:"quiz",id:s.me,a:s.a},"result")});
+  app.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>submit({t:"id",id:s.me,v:+b.dataset.id},"idDone"));
+  if(q("sf"))q("sf").onsubmit=e=>{e.preventDefault();const v=[...e.target.querySelectorAll("input:checked")].map(x=>+x.value);submit({t:"scr",id:s.me,s:v},"done")};
+  bindCode();window.scrollTo(0,0);
+ }
+ if(s.step==="sending")s.step=s.retry?"failed":"intro";
+ draw();
+}
+
+/* ---------- PROJECTOR ---------- */
+function screen(){
+ let code=store.get("nc-host")||rid(6);store.set("nc-host",code);
+ const D={quiz:{},id:{},scr:{}};let sample=false,live="connecting",stage=0,es;
+ const join=base+"#c-"+code;
+ function ingest(m){if(!m||typeof m.id!=="string"||m.id.length>40)return;
+  if(m.t==="quiz"&&Array.isArray(m.a)&&m.a.length===12&&m.a.every(x=>x===0||x===1))D.quiz[m.id]=m.a;
+  else if(m.t==="id"&&[0,1,2,3].includes(m.v))D.id[m.id]=m.v;
+  else if(m.t==="scr"&&Array.isArray(m.s)&&m.s.length<=12&&m.s.every(x=>Number.isInteger(x)&&x>=0&&x<12))D.scr[m.id]=[...new Set(m.s)];
+  draw()}
+ function connect(){if(es)es.close();live="connecting";
+  try{es=new EventSource(RELAY+"normate-"+code+"/sse?since=all")}catch(e){live="off";return}
+  const to=setTimeout(()=>{if(live==="connecting"){live="off";draw()}},8000);
+  es.onopen=()=>{clearTimeout(to);live="on";draw()};
+  es.onerror=()=>{if(live!=="on"){clearTimeout(to);live="off";draw()}};
+  es.onmessage=e=>{let d,m;try{d=JSON.parse(e.data);if(d.event&&d.event!=="message")return;m=JSON.parse(d.message)}catch(x){return}ingest(m)}}
+ function loadSample(){const P=[.62,.45,.55,.38,.5,.72,.3,.36,.3,.1,.42,.6];for(let k=0;k<24;k++){const id="sample"+k;D.quiz[id]=P.map(p=>Math.random()<p?1:0);D.id[id]=k<1?0:k<17?1:k<22?2:3;D.scr[id]=T.map((t,i)=>i).filter(i=>Math.random()<[.95,.6,.7,.2,.3,.12,.25,.8,.35,.9,.3,.45][i])}sample=true;draw()}
+ function stats(){const A=Object.values(D.quiz),n=A.length,yes=T.map((t,i)=>A.filter(a=>a[i]).length),maj=yes.map(y=>y*2>n?1:0);
+  return{n,yes,maj,match:A.filter(a=>a.every((x,i)=>x===maj[i])).length,any:A.filter(a=>a.some(x=>x)).length}}
+ const rows=(vals,n,labels)=>`<div class="rows">${vals.map((v,i)=>`<div class="row" style="--d:${i*180}ms"><div class="lab"><span class="a">${labels[i][0]}</span><span class="b">${labels[i][1]}</span></div><div class="track"><i style="width:${pct(v,n)}%"></i></div><div class="n">${pct(v,n)}%</div></div>`).join("")}</div>`;
+ const S=[
+  st=>{const qr='<div class="qr" id="qr"></div>';return`<div class="join"><div><div class="kicker">Scan to play</div><h1>What kind of student are you?</h1><p class="lede">A 90-second personality quiz. Anonymous, no sign-in.</p><div class="big">${st.n}</div><div>answers in</div><div class="url">${join}</div></div>${qr}</div>`},
+  st=>{const tags=T.filter((t,i)=>st.maj[i]).map(t=>`<span>${t.c}</span>`).join("")||"<span>Doesn't do any of these</span>";return`<div class="kicker">Built from your majority answers</div><h1>Meet the typical student in this room</h1><div class="typical"><div class="ttags">${tags}</div><div><div class="big">${st.match}</div><p class="lede">of ${st.n} students actually match this profile.</p></div></div>`},
+  st=>!flipped?`<div class="kicker">${st.n} students</div><h1>Here's how this room answered.</h1><div id="fl">${rows(st.yes,st.n,T.map(t=>[t.c,t.m]))}</div>`:`<div class="kicker">Patient file: ${st.n} subjects</div><h1>${pct(st.any,st.n)}% of this room meets at least one diagnostic criterion.</h1><div id="fl">${rows(st.yes,st.n,T.map(t=>[t.c,t.m]))}</div><div class="prompt">On your phone, enter code <b>${CODES.identity}</b></div>`,
+  st=>{const v=Object.values(D.id),m=v.length,c=ID.map((x,i)=>v.filter(y=>y===i).length);return`<div class="kicker">${m} of you answered</div><h1>${pct(st.any,st.n)}% have at least one trait. ${pct(c[0],m)}% describe themselves as disabled.</h1><div class="cols"><div>${`<div class="rows"><div class="row"><div class="lab"><span class="a">Have at least one trait</span></div><div class="track"><i style="width:${pct(st.any,st.n)}%"></i></div><div class="n">${pct(st.any,st.n)}%</div></div></div>`}${`<div class="rows">${ID.map((x,i)=>`<div class="row"><div class="lab"><span class="a">${x}</span></div><div class="track"><i class="r" style="width:${pct(c[i],m)}%"></i></div><div class="n">${pct(c[i],m)}%</div></div>`).join("")}</div>`}</div></div>`},
+  st=>`<h1>${pct(st.yes[0],st.n)}% of you wear glasses or contacts.</h1><p class="lede">Glasses used to be a medical device. Now most of us just think of them as part of an outfit.</p><div class="prompt">On your phone, enter code <b>${CODES.screen}</b></div>`,
+  st=>{const v=Object.values(D.scr),m=v.length,cnt=T.map((t,i)=>v.filter(x=>x.includes(i)).length);const ord=T.map((t,i)=>i).sort((a,b)=>cnt[b]-cnt[a]);const hi=ord[0],lo=ord[ord.length-1];return`<div class="kicker">${m} of you answered</div><h1>${m?`${pct(cnt[hi],m)}% would tell an employer “${E[hi].slice(5)}.” ${pct(cnt[lo],m)}% would tell them “${E[lo].slice(5)}.”`:"What would you tell an employer?"}</h1><div class="legend"><span><i></i>Has the trait</span><span><i class="r"></i>Would mention it in an interview</span></div><div class="rows">${ord.map(i=>`<div class="row"><div class="lab"><span class="a">${E[i]}</span></div><div><div class="track" style="height:10px"><i style="width:${pct(st.yes[i],st.n)}%"></i></div><div class="track" style="height:10px;margin-top:3px"><i class="r" style="width:${pct(cnt[i],m)}%"></i></div></div><div class="n">${pct(cnt[i],m)}%</div></div>`).join("")}</div>`},
+  st=>`<div class="kicker">What Kind of Student Are You?</div><h1>Thank you.</h1>`];
+ function draw(){
+  const st=stats();document.body.classList.toggle("clinic",stage>2||(stage===2&&flipped));
+  const msg=live==="on"?"Live":live==="connecting"?"Connecting…":'<span class="warn">Live results unavailable here. Host the file online to use them.</span>';
+  app.innerHTML=`<section class="st">${S[stage](st)}</section><nav class="bar"><button id="pv" aria-label="Previous">Back</button><button class="go" id="nx">Next</button>${S.map((x,i)=>`<span class="dot ${i===stage?"on":""}"></span>`).join("")}<span class="sp"></span><span>${msg}${sample?" · sample data":""} · ${st.n} answers</span><button id="sm">${sample?"Clear sample":"Sample class"}</button><button id="ns">New session</button></nav>`;
+  const q=x=>document.getElementById(x);
+  q("pv").onclick=()=>go(-1);q("nx").onclick=()=>go(1);
+  q("sm").onclick=()=>{if(sample){for(const k of ["quiz","id","scr"])for(const id in D[k])if(id.startsWith("sample"))delete D[k][id];sample=false;draw()}else loadSample()};
+  q("ns").onclick=()=>{if(q("ns").dataset.c){code=rid(6);store.set("nc-host",code);location.reload()}else{q("ns").dataset.c=1;q("ns").textContent="Click again to reset"}};
+  if(stage===0&&window.QRCode){new QRCode(q("qr"),{text:join,width:360,height:360,correctLevel:QRCode.CorrectLevel.M})}
+  if(stage===2&&flipped){const f=q("fl");if(drawn2)f.classList.add("flip");else{drawn2=true;requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.add("flip")))}}
+ }
+ let drawn2=false,flipped=false,flipT;
+ const FLIP_SECONDS=5;
+ function go(d){clearTimeout(flipT);stage=Math.max(0,Math.min(S.length-1,stage+d));flipped=d<0&&stage===2;drawn2=flipped;
+  if(stage===2&&!flipped)flipT=setTimeout(()=>{if(stage===2){flipped=true;drawn2=false;draw()}},FLIP_SECONDS*1000);draw()}
+ document.addEventListener("keydown",e=>{if(e.key==="ArrowRight"||e.key===" "){e.preventDefault();go(1)}if(e.key==="ArrowLeft")go(-1)});
+ draw();connect();
+}
+
+/* ---------- LANDING ---------- */
+function landing(){
+ app.innerHTML=`<main class="ph"><div class="blob" aria-hidden="true"><b style="width:120px;height:120px;left:-20px;top:-30px"></b><b style="width:180px;height:180px;right:-60px;bottom:-110px"></b></div><h1>What kind of student are you?</h1><p>Classmates join by scanning the QR code on the presenter screen.</p><button class="btn" id="host">Open the presenter screen</button></main>`;
+ document.getElementById("host").onclick=()=>{location.hash="screen"};
+}
+function route(){const h=location.hash.slice(1);if(h==="screen")screen();else if(/^c-[a-z0-9]{4,12}$/.test(h))phone(h.slice(2));else landing()}
+window.addEventListener("hashchange",()=>location.reload());
+route();
+}
+</script>
+</body>
+</html>
